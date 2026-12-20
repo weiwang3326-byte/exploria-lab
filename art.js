@@ -1,6 +1,7 @@
 const {sin,cos,PI,sqrt,abs,pow,atan2,hypot}=Math,T=2*PI
-function draw(el,id,v,t=0,card=false){
- const w=el.clientWidth,h=el.clientHeight,d=Math.min(2,Math.max(devicePixelRatio,card?1.5:1.2)),c=el.getContext('2d')
+let field
+function draw(el,id,v,t=0,card=false,w=el.clientWidth,h=el.clientHeight,ratio=devicePixelRatio){
+ const d=Math.min(1.5,Math.max(ratio,1)),c=el.getContext('2d')
  if(!w||!h)return
  if(el.width!==Math.round(w*d)||el.height!==Math.round(h*d)){el.width=Math.round(w*d);el.height=Math.round(h*d)}
  c.setTransform(d,0,0,d,0,0);c.clearRect(0,0,w,h);c.save()
@@ -33,7 +34,7 @@ function draw(el,id,v,t=0,card=false){
  path(g,card?1.65:.87,u=>{
  let q=u*T,r=203+74*cos(b*q+phase+p*.68)+43*cos(p)
  return [1.17*r*cos(a*q)+25*sin(p),.69*r*sin(a*q)+69*sin(b*q+phase+p*.68)+44*sin(p)]
- },card?360:830)
+ },card?360:Math.max(390,65*Math.max(a,b)))
  }
  }else if(id===1){
  glow(0,0,350,'#33457380')
@@ -68,11 +69,25 @@ function draw(el,id,v,t=0,card=false){
  path('#96cbff99',1.4,u=>pos(u*T))
  let [x,y]=pos(E);glow(x,y,34,'#bde6ff');disk(x,y,8,'#eaffff')
  }else if(id===3){
- let size=card?290:480,img=c.createImageData(size,size),data=img.data
- for(let i=0;i<size*size;i++){let x=(i%size/size-.5)*1050,y=(Math.floor(i/size)/size-.5)*1050
- let z=(cos(T*hypot(x-a,y)/b-t*3)+cos(T*hypot(x+a,y)/b-t*3+e*PI/180))/2
- let l=pow((z+1)/2,3);data[i*4]=6+145*l*l;data[i*4+1]=33+205*l;data[i*4+2]=43+200*l;data[i*4+3]=255}
- let tmp=document.createElement('canvas');tmp.width=tmp.height=size;tmp.getContext('2d').putImageData(img,0,0);c.drawImage(tmp,-525,-525,1050,1050)
+ let size=480,data
+ const key=v.join()
+ if(field?.key!==key){
+  const A=new Float32Array(size*size),B=new Float32Array(size*size)
+  for(let i=0;i<size*size;i++){
+   const x=(i%size/size-.5)*1050,y=(Math.floor(i/size)/size-.5)*1050
+   const r=T*hypot(x-a,y)/b,q=T*hypot(x+a,y)/b+e*PI/180
+   A[i]=(cos(r)+cos(q))/2;B[i]=(sin(r)+sin(q))/2
+  }
+  const tmp=typeof document==='undefined'?new OffscreenCanvas(size,size):document.createElement('canvas')
+  tmp.width=tmp.height=size;field={key,A,B,tmp,img:c.createImageData(size,size)}
+ }
+ const {A,B,tmp}=field,ct=cos(t*3),st=sin(t*3)
+ data=field.img.data
+ for(let i=0;i<size*size;i++){
+  let z=(A[i]*ct+B[i]*st+1)/2,l=z*z*z
+  data[i*4]=6+145*l*l;data[i*4+1]=33+205*l;data[i*4+2]=43+200*l;data[i*4+3]=255
+ }
+ tmp.getContext('2d').putImageData(field.img,0,0);c.drawImage(tmp,-525,-525,1050,1050)
  for(let x of [-a,a]){glow(x,0,55,'white');disk(x,0,7,'white')}
  }else if(id===4){
  let side=card?540:880,img=c.createImageData(side,side)
@@ -81,7 +96,7 @@ function draw(el,id,v,t=0,card=false){
  while(x*x+y*y<4&&k<90){let X=x*x-y*y+a;y=2*x*y+b;x=X;k++}
  let l=k===90?0:Math.min(1,k/24),f=sin(.38*k)
  img.data.set([18+l*(195+42*f),12+l*(113+88*f),35+l*220,255],4*i)}
- let tmp=document.createElement('canvas');tmp.width=tmp.height=side;tmp.getContext('2d').putImageData(img,0,0);c.drawImage(tmp,-500,-500,1000,1000)
+ let tmp=typeof document==='undefined'?new OffscreenCanvas(1,1):document.createElement('canvas');tmp.width=tmp.height=side;tmp.getContext('2d').putImageData(img,0,0);c.drawImage(tmp,-500,-500,1000,1000)
  }else if(id===5){
  let x=a*PI/180,y=b*PI/180,u=0,z=0,L=e*95,dt=.007
  c.translate(0,-50)
